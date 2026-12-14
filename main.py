@@ -69,3 +69,4 @@ for _ in range(int(lines[0])):
         vb |= fb
     out.append(str(ans))
 open('/output/' + f[:-2] + 'out', 'w').write('\n'.join(out))
+# bit-parallel bidir BFS + pad fallback
