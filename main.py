@@ -43,7 +43,7 @@ def pad(rows, r, c):
                 elif v == 2: return pa + pb + 1
             fb = nxt; pb += 1
     return -1
-out = []; i = 1; cache = {}
+out=[]; i=1; cache={}
 for _ in range(int(lines[0])):
     r, c = map(int, lines[i].split()); i += 1
     rows = lines[i:i+r]; i += r
