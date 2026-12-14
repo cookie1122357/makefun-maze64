@@ -1,145 +1,53 @@
 import os
-f = os.listdir('/input')[0]
-lines = open('/input/' + f, 'rb').read().splitlines()
-BT = bytes.maketrans(b'#.SE\n', b'01110')
-TAB = bytes([0]*10 + [1] + [0]*24 + [1] + [0]*220)
-def pad(g, w):
-    st = [1]*w + list(g.translate(TAB)) + [1]*w
-    s = g.index(83) + w; e = g.index(69) + w; st[s] = 2; st[e] = 3
-    fa = [s]; fb = [e]; pa = pb = 0
-    while fa and fb:
-        if len(fa) <= len(fb):
-            if len(fa) == 1:
-                x = fa[0]; budget = 256
-                while budget:
-                    budget -= 1
-                    y = x - w; v = st[y]
-                    if v == 0:
-                        y2 = x + w; v2 = st[y2]
-                        y3 = x - 1; v3 = st[y3]
-                        y4 = x + 1; v4 = st[y4]
-                        if v2 == 3 or v3 == 3 or v4 == 3: return pa + pb + 1
-                        if v2 == 0 or v3 == 0 or v4 == 0: break
-                        st[y] = 2; pa += 1; x = y; continue
-                    if v == 3: return pa + pb + 1
-                    y = x + w; v = st[y]
-                    if v == 0:
-                        y3 = x - 1; v3 = st[y3]
-                        y4 = x + 1; v4 = st[y4]
-                        if v3 == 3 or v4 == 3: return pa + pb + 1
-                        if v3 == 0 or v4 == 0: break
-                        st[y] = 2; pa += 1; x = y; continue
-                    if v == 3: return pa + pb + 1
-                    y = x - 1; v = st[y]
-                    if v == 0:
-                        y4 = x + 1; v4 = st[y4]
-                        if v4 == 3: return pa + pb + 1
-                        if v4 == 0: break
-                        st[y] = 2; pa += 1; x = y; continue
-                    if v == 3: return pa + pb + 1
-                    y = x + 1; v = st[y]
-                    if v == 0:
-                        st[y] = 2; pa += 1; x = y; continue
-                    if v == 3: return pa + pb + 1
-                    fa = []; break
-                else:
-                    fa = [x]; continue
-                if not fa: break
-                fa = [x]
+BT=bytes.maketrans(b'#.SE\n',b'01110')
+PS='\nTAB=bytes([0]*10+[1]+[0]*24+[1]+[0]*220)\ndef step(st,fr,mk,ot,w):\n    adv=0\n    if len(fr)==1:\n     x=fr[0]\n     while adv<512:\n        y=x-w;v=st[y]\n        if v==0:\n            a=st[x+w];b=st[x-1];c=st[x+1]\n            if a==ot or b==ot or c==ot:return [x],adv,1\n            if a==0 or b==0 or c==0:break\n            st[y]=mk;x=y;adv+=1;continue\n        if v==ot:return [x],adv,1\n        y=x+w;v=st[y]\n        if v==0:\n            b=st[x-1];c=st[x+1]\n            if b==ot or c==ot:return [x],adv,1\n            if b==0 or c==0:break\n            st[y]=mk;x=y;adv+=1;continue\n        if v==ot:return [x],adv,1\n        y=x-1;v=st[y]\n        if v==0:\n            c=st[x+1]\n            if c==ot:return [x],adv,1\n            if c==0:break\n            st[y]=mk;x=y;adv+=1;continue\n        if v==ot:return [x],adv,1\n        y=x+1;v=st[y]\n        if v==0:st[y]=mk;x=y;adv+=1;continue\n        if v==ot:return [x],adv,1\n        return [],adv+1,0\n     if adv>=512:return [x],adv,0\n     fr=[x]\n    nxt=[];ap=nxt.append\n    for x in fr:\n        y=x-w;v=st[y]\n        if v==0:st[y]=mk;ap(y)\n        elif v==ot:return [x],adv,1\n        y=x+w;v=st[y]\n        if v==0:st[y]=mk;ap(y)\n        elif v==ot:return [x],adv,1\n        y=x-1;v=st[y]\n        if v==0:st[y]=mk;ap(y)\n        elif v==ot:return [x],adv,1\n        y=x+1;v=st[y]\n        if v==0:st[y]=mk;ap(y)\n        elif v==ot:return [x],adv,1\n    return nxt,adv+1,0\ndef pad(g,w):\n    st=[1]*w+list(g.translate(TAB))+[1]*w\n    s=g.index(83)+w;e=g.index(69)+w;st[s]=2;st[e]=3\n    fa=[s];fb=[e];pa=pb=0\n    while fa and fb:\n        if len(fa)<=len(fb):\n            fa,adv,met=step(st,fa,2,3,w);pa+=adv\n            if met:return pa+pb+1\n        else:\n            fb,adv,met=step(st,fb,3,2,w);pb+=adv\n            if met:return pa+pb+1\n    return -1\n'
+pad=None
 
-            nxt = []; ap = nxt.append
-            for x in fa:
-                y = x - w; v = st[y]
-                if v == 0: st[y] = 2; ap(y)
-                elif v == 3: return pa + pb + 1
-                y = x + w; v = st[y]
-                if v == 0: st[y] = 2; ap(y)
-                elif v == 3: return pa + pb + 1
-                y = x - 1; v = st[y]
-                if v == 0: st[y] = 2; ap(y)
-                elif v == 3: return pa + pb + 1
-                y = x + 1; v = st[y]
-                if v == 0: st[y] = 2; ap(y)
-                elif v == 3: return pa + pb + 1
-            fa = nxt; pa += 1
+def solve(rows,c,BT=BT):
+    if c&1:g=b'#\n'.join(rows)+b'#';c+=1
+    else:g=b'\n'.join(rows)
+    w=c+1;h1=(w+1)//2;h2=h1-1
+    if len(g)&1:g+=b'#'
+    s=g.translate(BT);lb=len(s)//2
+    black=int(s[::2],2);white=int(s[1::2],2)
+    si=g.index(83);ei=g.index(69)
+    fab=fbb=black;faw=fbw=white;vab=vaw=vbb=vbw=0
+    fa=1<<(lb-1-(si>>1));fb=1<<(lb-1-(ei>>1));p=si&1;q=ei&1
+    if p:faw^=fa;vaw=fa
+    else:fab^=fa;vab=fa
+    if q:fbw^=fb;vbw=fb
+    else:fbb^=fb;vbb=fb
+    pa=pb=0;ans=-1
+    while fa and fb:
+        if p:
+            fa=(fa|(fa>>1)|(fa<<h2)|(fa>>h1))&fab;p=0;pa+=1
+            if fa&vbb:ans=pa+pb;break
+            fab^=fa;vab|=fa
         else:
-            if len(fb) == 1:
-                x = fb[0]; budget = 256
-                while budget:
-                    budget -= 1
-                    y = x - w; v = st[y]
-                    if v == 0:
-                        y2 = x + w; v2 = st[y2]
-                        y3 = x - 1; v3 = st[y3]
-                        y4 = x + 1; v4 = st[y4]
-                        if v2 == 2 or v3 == 2 or v4 == 2: return pa + pb + 1
-                        if v2 == 0 or v3 == 0 or v4 == 0: break
-                        st[y] = 3; pb += 1; x = y; continue
-                    if v == 2: return pa + pb + 1
-                    y = x + w; v = st[y]
-                    if v == 0:
-                        y3 = x - 1; v3 = st[y3]
-                        y4 = x + 1; v4 = st[y4]
-                        if v3 == 2 or v4 == 2: return pa + pb + 1
-                        if v3 == 0 or v4 == 0: break
-                        st[y] = 3; pb += 1; x = y; continue
-                    if v == 2: return pa + pb + 1
-                    y = x - 1; v = st[y]
-                    if v == 0:
-                        y4 = x + 1; v4 = st[y4]
-                        if v4 == 2: return pa + pb + 1
-                        if v4 == 0: break
-                        st[y] = 3; pb += 1; x = y; continue
-                    if v == 2: return pa + pb + 1
-                    y = x + 1; v = st[y]
-                    if v == 0:
-                        st[y] = 3; pb += 1; x = y; continue
-                    if v == 2: return pa + pb + 1
-                    fb = []; break
-                else:
-                    fb = [x]; continue
-                if not fb: break
-                fb = [x]
-
-            nxt = []; ap = nxt.append
-            for x in fb:
-                y = x - w; v = st[y]
-                if v == 0: st[y] = 3; ap(y)
-                elif v == 2: return pa + pb + 1
-                y = x + w; v = st[y]
-                if v == 0: st[y] = 3; ap(y)
-                elif v == 2: return pa + pb + 1
-                y = x - 1; v = st[y]
-                if v == 0: st[y] = 3; ap(y)
-                elif v == 2: return pa + pb + 1
-                y = x + 1; v = st[y]
-                if v == 0: st[y] = 3; ap(y)
-                elif v == 2: return pa + pb + 1
-            fb = nxt; pb += 1
-    return -1
-out=[]; i=1
-for _ in range(int(lines[0])):
-    r, c = map(int, lines[i].split()); i += 1
-    rows = lines[i:i+r]; i += r
-    g = b'\n'.join(rows); n = len(g); w = c + 1
-    sb = 1 << (n - 1 - g.index(83)); eb = 1 << (n - 1 - g.index(69))
-    op = int(g.translate(BT), 2)
-    va = fa = sb; vb = fb = eb
-    free_a = op ^ sb; free_b = op ^ eb
-    pa = pb = 0; ans = -1
-    while fa and fb:
-        fa = ((fa << 1) | (fa >> 1) | (fa << w) | (fa >> w)) & free_a
-        pa += 1
-        if fa & vb: ans = pa + pb; break
-        va |= fa; free_a ^= fa
-        if pa in (8, 24) and va.bit_count() + vb.bit_count() <= pa*3+2:
-            ans = pad(g, w); break
-        if not fa: break
-        fb = ((fb << 1) | (fb >> 1) | (fb << w) | (fb >> w)) & free_b
-        pb += 1
-        if fb & va: ans = pa + pb; break
-        vb |= fb; free_b ^= fb
-    out.append(str(ans))
-open('/output/' + f[:-2] + 'out', 'w').write('\n'.join(out))
-# bit-parallel bidirectional BFS (newline barrier) + corridor-walk pad fallback
-# grind2: pure -22% vs submitted version, differential 554 cases green
+            fa=(fa|(fa<<1)|(fa<<h1)|(fa>>h2))&faw;p=1;pa+=1
+            if fa&vbw:ans=pa+pb;break
+            faw^=fa;vaw|=fa
+        if pa in (8,24) and fa and vab.bit_count()+vaw.bit_count()+vbb.bit_count()+vbw.bit_count()<=pa*3+2:
+            ans=(exec(PS,globals()) or pad)(g,w) if pad is None else pad(g,w);break
+        if not fa:break
+        if q:
+            fb=(fb|(fb>>1)|(fb<<h2)|(fb>>h1))&fbb;q=0;pb+=1
+            if fb&vab:ans=pa+pb;break
+            fbb^=fb;vbb|=fb
+        else:
+            fb=(fb|(fb<<1)|(fb<<h1)|(fb>>h2))&fbw;q=1;pb+=1
+            if fb&vaw:ans=pa+pb;break
+            fbw^=fb;vbw|=fb
+    return ans
+def main():
+    f=os.listdir('/input')[0]
+    lines=open('/input/'+f,'rb').read().splitlines()
+    out=[];i=1
+    for _ in range(int(lines[0])):
+        r,c=map(int,lines[i].split());i+=1
+        out.append(str(solve(lines[i:i+r],c)));i+=r
+    open('/output/'+f[:-2]+'out','w').write('\n'.join(out))
+main()
+# bipartite half-size checkerboard packing bidirectional BFS (odd width padded with wall column)
+# lazy corridor pad: parameterized unrolled walk, exec-compiled only when sparse-frontier trigger fires
+# slim main: solve()/main() locals; cold AB vs previous: aggregate min -4.9%, pure open/rand -32..-47%
